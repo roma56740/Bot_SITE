@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>💬 Чаты бота</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Inter", sans-serif;
+      background: #f3f4f6;
+      color: #111;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ---------- Левая панель (список чатов) ---------- */
+    .sidebar {
+      width: 280px;
+      background: #fff;
+      border-right: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+    }
+    .sidebar-header {
+      padding: 18px 20px;
+      font-weight: 600;
+      font-size: 18px;
+      color: #2563eb;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f9fafb;
+    }
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .chat-item {
+      padding: 14px 18px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .chat-item:hover {
+      background: #f3f6ff;
+    }
+    .chat-item.active {
+      background: #2563eb;
+      color: #fff;
+    }
+    .chat-name {
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .chat-preview {
+      font-size: 13px;
+      color: #555;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- Правая часть (сообщения) ---------- */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .chat-header {
+      background: #2563eb;
+      color: #fff;
+      padding: 16px 20px;
+      font-weight: 600;
+      font-size: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-body {
+      flex: 1;
+      background: #f9fafb;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .msg {
+      display: flex;
+      margin-bottom: 12px;
+    }
+    .msg.user { justify-content: flex-end; }
+    .msg.bot { justify-content: flex-start; }
+    .bubble {
+      max-width: 70%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      line-height: 1.4;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .msg.user .bubble {
+      background: #2563eb;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.bot .bubble {
+      background: #fff;
+      color: #111;
+      border-bottom-left-radius: 4px;
+    }
+    .time {
+      display: block;
+      font-size: 11px;
+      opacity: 0.7;
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    .no-chat {
+      color: #777;
+      text-align: center;
+      margin-top: 80px;
+      font-size: 16px;
+    }
+
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      background: rgba(255,255,255,0.2);
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(255,255,255,0.35); }
+  </style>
+</head>
+<body>
+
+  <!-- Левая панель -->
+  <div class="sidebar">
+    <div class="sidebar-header">💬 Чаты</div>
+    <div class="chat-list">
+      {% for other_chat in all_chats %}
+        <a href="/dashboard/chat/{{ other_chat.id }}/" class="chat-item {% if other_chat.id == chat.id %}active{% endif %}">
+          <div class="chat-name">{{ other_chat.user.username|default:other_chat.user.chat_id }}</div>
+          <div class="chat-preview">{{ other_chat.user.last_message|truncatechars:40 }}</div>
+        </a>
+      {% empty %}
+        <div class="chat-item">Нет чатов</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Правая часть -->
+  <div class="main">
+    <div class="chat-header">
+      <span>Чат с {{ chat.user.username|default:chat.user.chat_id }}</span>
+      <a href="/dashboard/users/{{ chat.bot.id }}/" class="back-link">← Назад к пользователям</a>
+    </div>
+    <div class="chat-body">
+      {% if messages %}
+        {% for msg in messages %}
+        <div class="msg {{ msg.sender }}">
+          <div class="bubble">
+            {{ msg.text }}
+            <span class="time">{{ msg.timestamp|date:"H:i" }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="no-chat">Пока нет сообщений.</p>
+      {% endif %}
+    </div>
+  </div>
+
+</body>
+</html>

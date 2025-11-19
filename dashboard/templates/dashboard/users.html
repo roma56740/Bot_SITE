@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>👥 Пользователи бота @{{ bot.username }}</title>
+  <style>
+    body {
+      font-family: "Inter", sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 40px 60px;
+      color: #111;
+    }
+
+    h2 {
+      font-size: 26px;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 25px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    th, td {
+      padding: 14px 12px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 14px;
+      text-align: left;
+    }
+
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+
+    tr:hover td {
+      background: #f3f6ff;
+    }
+
+    /* Фото + Имя */
+    .user-cell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #e5e7eb;
+    }
+
+    .user-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .username {
+      font-weight: 500;
+      color: #2563eb;
+    }
+
+    .name {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    /* Бейджи */
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge.on { background: #dcfce7; color: #166534; }
+    .badge.off { background: #fee2e2; color: #991b1b; }
+    .badge.male { background: #dbeafe; color: #1e3a8a; }
+    .badge.female { background: #f3e8ff; color: #7e22ce; }
+    .badge.yes { background: #fef3c7; color: #92400e; }
+    .badge.no { background: #e5e7eb; color: #374151; }
+
+    /* Кнопка */
+    .btn-chat {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-chat:hover { background: #1e40af; }
+
+    /* Заголовок таблицы */
+    .filters {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .filters select {
+      padding: 6px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #374151;
+      background: #fff;
+    }
+
+    .filters .right {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .empty {
+      text-align: center;
+      color: #9ca3af;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+  <h2>👥 Пользователи бота @{{ bot.username }}</h2>
+  <button id="recoverBtn" class="btn-blue" style="padding:10px 14px;border:none;border-radius:8px;cursor:pointer;">
+    🔄 Восстановить пользователей
+  </button>
+</div>
+
+<script>
+document.getElementById('recoverBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('recoverBtn');
+  btn.disabled = true; 
+  btn.textContent = '⏳ Идёт восстановление…';
+
+  const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+  try {
+    const resp = await fetch(`/dashboard/recover_users/{{ bot.id }}/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrf,
+        'X-Requested-With': 'XMLHttpRequest',
+      }
+    });
+
+    const data = await resp.json();
+    alert(data.msg || 'Готово');
+    if (data.ok) location.reload();
+
+  } catch (e) {
+    alert('Ошибка запуска восстановления');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔄 Восстановить пользователей';
+  }
+});
+</script>
+
+  <div class="filters">
+    <div class="left">
+      <label>Атрибуция:
+        <select>
+          <option>Последний запуск</option>
+          <option>Все пользователи</option>
+        </select>
+      </label>
+    </div>
+    <div class="right">
+      <label>Пол:
+        <select>
+          <option>Все</option>
+          <option>М</option>
+          <option>Ж</option>
+        </select>
+      </label>
+      <label>Премиум:
+        <select>
+          <option>Все</option>
+          <option>Да</option>
+          <option>Нет</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>№</th>
+        <th>Пользователь</th>
+        <th>Статус</th>
+        <th>Дата добавления</th>
+        <th>Был активен</th>
+        <th>Пол</th>
+        <th>Премиум</th>
+        <th>Язык</th>
+        <th>Гео</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+
+        <td class="user-cell">
+          {% if u.profile_photo %}
+            <img src="{{ u.profile_photo }}" class="avatar" alt="Фото">
+          {% else %}
+            <img src="https://cdn-icons-png.flaticon.com/512/847/847969.png" class="avatar" alt="Фото">
+          {% endif %}
+          <div class="user-info">
+            <div class="name">{{ u.first_name|default:"Без имени" }}</div>
+            <div class="username">@{{ u.username|default:u.chat_id }}</div>
+          </div>
+        </td>
+
+        <td>
+          {% if u.status == "active" %}
+            <span class="badge on">ВКЛ</span>
+          {% else %}
+            <span class="badge off">ВЫКЛ</span>
+          {% endif %}
+        </td>
+
+        <td>{{ u.created_at|date:"Y-m-d H:i:s" }}</td>
+        <td>{{ u.last_active|date:"Y-m-d H:i:s" }}</td>
+
+        <td>
+          {% if u.gender == "male" %}
+            <span class="badge male">М</span>
+          {% elif u.gender == "female" %}
+            <span class="badge female">Ж</span>
+          {% else %}
+            <span>-</span>
+          {% endif %}
+        </td>
+
+        <td>
+          {% if u.is_premium %}
+            <span class="badge yes">ДА</span>
+          {% else %}
+            <span class="badge no">НЕТ</span>
+          {% endif %}
+        </td>
+
+        <td>{{ u.language_code|default:"-" }}</td>
+        <td>{{ u.geo_location|default:"-" }}</td>
+
+        <td>
+          {% for chat in u.botchat_set.all %}
+            <a href="/dashboard/chat/{{ chat.id }}/" class="btn-chat">💬 Чат</a>
+          {% endfor %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10" class="empty">Пользователей пока нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Создать бота</title>
+    <style>
+        body {
+            font-family: Inter, sans-serif;
+            background: #f5f6fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .form-box {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            width: 400px;
+            text-align: center;
+        }
+        h2 {
+            margin-bottom: 15px;
+        }
+        input {
+            width: 90%;
+            padding: 10px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            font-size: 15px;
+        }
+        button {
+            width: 95%;
+            margin-top: 20px;
+            padding: 12px;
+            background: #2e89ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        button:hover { background: #1b6ae0; }
+        a {
+            color: #2e89ff;
+            text-decoration: none;
+            display: block;
+            margin-top: 20px;
+        }
+        .messages {
+            margin-top: 10px;
+        }
+        .msg {
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .msg.error { background: #ffe6e6; color: #b10000; }
+        .msg.success { background: #e8ffe6; color: #157300; }
+    </style>
+</head>
+<body>
+    <div class="form-box">
+        <h2>🤖 Добавление нового бота</h2>
+        <p>Введите токен, который вы получили от <b>@BotFather</b>.</p>
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="text" name="token" placeholder="Например: 123456:ABC-DEF1234ghIkl" required>
+            <button type="submit">Проверить и создать</button>
+        </form>
+
+        <div class="messages">
+            {% for msg in messages %}
+                <div class="msg {{ msg.tags }}">{{ msg }}</div>
+            {% endfor %}
+        </div>
+
+        <a href="/dashboard/">← Вернуться в панель</a>
+    </div>
+</body>
+</html>

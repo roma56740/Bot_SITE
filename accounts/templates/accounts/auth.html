@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход / Регистрация</title>
+    <style>
+        body {
+            font-family: Inter, sans-serif;
+            background: #f5f6fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+        .auth-box {
+            width: 380px;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 30px;
+            text-align: center;
+        }
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        button {
+            width: 95%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #2e89ff;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover { background: #1d6de2; }
+        .switch { margin-top: 15px; cursor: pointer; color: #2e89ff; }
+        .error { color: red; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="auth-box">
+        <h2 id="form-title">Вход</h2>
+        {% if error %}<p class="error">{{ error }}</p>{% endif %}
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="action" value="login">
+            <input type="text" name="username" placeholder="Логин" required>
+            <input type="password" name="password" placeholder="Пароль" required>
+            <input type="email" name="email" placeholder="Email" id="email" style="display:none;">
+            <button type="submit">Войти</button>
+        </form>
+
+        <p class="switch" id="switch">Нет аккаунта? Регистрация</p>
+    </div>
+
+    <script>
+        const switchBtn = document.getElementById('switch');
+        const formTitle = document.getElementById('form-title');
+        const emailField = document.getElementById('email');
+        const actionField = document.getElementById('action');
+        const submitBtn = document.querySelector('button');
+
+        switchBtn.onclick = () => {
+            if (actionField.value === 'login') {
+                actionField.value = 'register';
+                emailField.style.display = 'block';
+                formTitle.innerText = 'Регистрация';
+                submitBtn.innerText = 'Зарегистрироваться';
+                switchBtn.innerText = 'Уже есть аккаунт? Войти';
+            } else {
+                actionField.value = 'login';
+                emailField.style.display = 'none';
+                formTitle.innerText = 'Вход';
+                submitBtn.innerText = 'Войти';
+                switchBtn.innerText = 'Нет аккаунта? Регистрация';
+            }
+        }
+    </script>
+</body>
+</html>

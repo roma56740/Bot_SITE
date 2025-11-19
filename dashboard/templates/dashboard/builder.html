@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<title>Конструктор — {{ bot.name }}</title>
+
+<!-- jsPlumb для линий -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsPlumb/2.15.6/js/jsplumb.min.js"></script>
+
+<style>
+:root{
+  --bg:#f4f6fb; --card:#fff; --text:#0f172a; --muted:#64748b;
+  --brand:#2563eb; --brand-700:#1d4ed8; --ok:#16a34a; --grid:#e5e7eb;
+  --line:#6366f1; --shadow:0 10px 24px rgba(15, 23, 42, .08);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:var(--text);background:var(--bg);height:100vh;overflow:hidden}
+
+header{
+  height:66px;background:var(--card);box-shadow:var(--shadow);
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px;gap:12px
+}
+.title{font-weight:800}
+.toolbar{display:flex;gap:10px}
+.btn{
+  border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;
+  background:var(--brand);color:#fff;transition:.18s;box-shadow:0 4px 10px rgba(37,99,235,.15)
+}
+.btn:hover{background:var(--brand-700);transform:translateY(-1px)}
+.btn.secondary{background:#e2e8f0;color:#0f172a;box-shadow:none}
+.btn.secondary:hover{background:#cbd5e1}
+.btn.danger{background:#fee2e2;color:#991b1b;box-shadow:none}
+.btn.small{padding:6px 9px;border-radius:10px;font-size:12px}
+
+.canvas{
+  position:relative;height:calc(100vh - 66px - 92px);overflow:auto;
+  background:
+    repeating-linear-gradient(0deg,#fafafa,#fafafa 19px,var(--grid) 20px),
+    repeating-linear-gradient(90deg,#fafafa,#fafafa 19px,var(--grid) 20px);
+}
+
+/* блок */
+.block{
+  position:absolute;width:300px;background:var(--card);border:1px solid #e5e7eb;
+  border-radius:16px;box-shadow:var(--shadow);padding:14px;cursor:move;transition:box-shadow .18s
+}
+.block:hover{box-shadow:0 14px 28px rgba(15,23,42,.12)}
+.block.start{border:2px solid var(--ok)}
+.block .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.badge{font-size:12px;font-weight:800;color:#065f46;background:#d1fae5;border:1px solid #a7f3d0;border-radius:9px;padding:3px 8px}
+.block textarea{
+  width:100%;min-height:76px;resize:vertical;border:1px solid #e5e7eb;border-radius:12px;
+  padding:10px 12px;font-size:14px;outline:none
+}
+.label{font-size:12px;color:var(--muted);margin:8px 0 4px}
+.btn-row{display:grid;grid-template-columns:1fr 140px 22px;gap:8px;align-items:center;margin-top:6px}
+.btn-row input,.btn-row select{border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;font-size:13px;background:#fff}
+.port{
+  width:20px;height:20px;border-radius:50%;background:#eef2ff;border:1px solid #c7d2fe;
+  display:flex;align-items:center;justify-content:center;font-size:10px;color:#4f46e5;cursor:crosshair
+}
+
+/* меню */
+.menu{
+  height:92px;background:var(--card);box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:12px;padding:0 16px;justify-content:space-between
+}
+.menu-list{display:flex;gap:10px;flex-wrap:wrap;align-items:center;max-width:65%;overflow:auto}
+.menu-item{
+  display:flex;align-items:center;gap:8px;background:#f1f5ff;border:1px solid #dbe4ff;
+  border-radius:12px;padding:8px 10px
+}
+.menu-item input{border:0;background:transparent;outline:none;font-size:13px;width:130px}
+.menu-item select{border:1px solid #e5e7eb;border-radius:10px;padding:6px 8px;font-size:12px;background:#fff}
+.menu-badge{font-size:12px;background:#e2e8f0;border-radius:999px;padding:3px 8px;color:#0f172a}
+
+.jtk-connector{z-index:0}
+
+/* === Улучшенный стиль блоков и нижней панели === */
+
+/* блоки */
+.block {
+  position: absolute;
+  width: 320px;
+  background: var(--card);
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+  padding: 16px 18px 20px;
+  cursor: move;
+  transition: box-shadow 0.18s, transform 0.1s;
+}
+
+.block:hover {
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.14);
+  transform: translateY(-2px);
+}
+
+.block.start {
+  border: 2px solid var(--ok);
+}
+
+/* заголовок блока */
+.block .head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.block .badge {
+  font-size: 12px;
+  font-weight: 800;
+  color: #065f46;
+  background: #dcfce7;
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+
+.block .btn.danger.small {
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+.block textarea {
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+  margin-bottom: 8px;
+}
+
+/* блок кнопок */
+.label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.btn-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 130px 26px;
+  gap: 8px;
+  align-items: center;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+
+.btn-row input,
+.btn-row select {
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font-size: 13px;
+  background: #fff;
+}
+
+.btn-row input{
+    width: 150px;
+}
+
+.btn-row select{
+    width: 100px;
+}
+
+.port {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #4f46e5;
+  cursor: crosshair;
+}
+
+.add-btn,
+.block .btn.small {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.add-btn:hover,
+.block .btn.small:hover {
+  background: var(--brand-700);
+}
+
+/* нижняя панель меню */
+.menu {
+  height: auto;
+  min-height: 90px;
+  background: #ffffff;
+  box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.1);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 14px 20px;
+  gap: 16px;
+}
+
+.menu-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  max-width: 70%;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f1f5ff;
+  border: 1px solid #dbe4ff;
+  border-radius: 10px;
+  padding: 8px 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.menu-item input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  width: 130px;
+}
+
+.menu-item select {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  padding: 6px;
+}
+
+.menu-badge {
+  font-size: 12px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: #0f172a;
+}
+
+.menu input#menuText {
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  width: 200px;
+}
+
+.menu button.btn.small {
+  background: var(--brand);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.15);
+}
+
+.menu button.btn.small:hover {
+  background: var(--brand-700);
+}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="title">🧩 Конструктор — {{ bot.name }}</div>
+  <div class="toolbar">
+    <button class="btn" onclick="addBlock()">➕ Добавить блок</button>
+    <button class="btn" onclick="saveScheme()">💾 Сохранить схему</button>
+    <button id="runTest" class="btn-blue">▶ Запустить тест</button>
+<button id="stopTest" class="btn-red">⏹ Остановить</button>
+
+<script>
+document.getElementById('runTest').onclick = function() {
+    fetch(`/dashboard/start_bot/{{ bot.id }}/`)
+      .then(r => r.json())
+      .then(data => alert(data.msg))
+}
+document.getElementById('stopTest').onclick = function() {
+    fetch(`/dashboard/stop_bot/{{ bot.id }}/`)
+      .then(r => r.json())
+      .then(data => alert(data.msg))
+}
+</script>
+
+  </div>
+</header>
+
+<div id="canvas" class="canvas"></div>
+
+<div class="menu">
+  <div id="menuList" class="menu-list"></div>
+  <div style="display:flex;gap:10px;">
+    <input id="menuText" type="text" placeholder="Текст кнопки меню…" />
+    <button class="btn small" onclick="addMenuBtn()">Добавить</button>
+  </div>
+</div>
+
+<script>
+/* ===== utils ===== */
+function getCookie(name){
+  const m = document.cookie.match('(^|;)\\s*'+name+'\\s*=\\s*([^;]+)'); return m ? m.pop() : '';
+}
+const CSRF = getCookie('csrftoken');
+
+const jsp = jsPlumb.getInstance({
+  PaintStyle:{stroke:'#6366f1',strokeWidth:2},
+  EndpointStyle:{fill:'#6366f1'},
+  Connector:["Flowchart",{cornerRadius:6}],
+  Anchors:["Right","Left"]
+});
+jsp.setContainer(document.getElementById('canvas'));
+
+const blocks = {};               // id -> DOM
+let mainMenu = [];               // [{id,text,target}]
+const saved = {{ flow|safe }} || {};
+const firstLine = (s,n=24)=> (s||'').split(/\r?\n/)[0].slice(0,n) || '(без названия)';
+const uid = (p='node_') => p + Math.random().toString(36).slice(2,9);
+
+/* ===== targets refresh (for all selects) ===== */
+function refreshTargetOptions(){
+  const opts = ['<option value="">— Нет перехода —</option>']
+    .concat(Object.keys(blocks).map(id=>{
+      const label = id==='start_block' ? '/start' : firstLine(blocks[id].querySelector('textarea')?.value);
+      return `<option value="${id}">${label}</option>`;
+    }))
+    .join('');
+
+  // в блоках
+  document.querySelectorAll('.btn-row select').forEach(sel=>{
+    const val = sel.value; sel.innerHTML = opts; if (val && blocks[val]) sel.value = val;
+  });
+
+  // в меню: плюс подпись «→ Куда»
+  document.querySelectorAll('.menu-item').forEach(mi=>{
+    const sel = mi.querySelector('select');
+    const badge = mi.querySelector('.menu-badge');
+    const old = sel.value;
+    sel.innerHTML = opts;
+    if (old && blocks[old]) sel.value = old;
+    badge.textContent = sel.value ? ('→ ' + (sel.selectedOptions[0].textContent)) : '— нет перехода —';
+  });
+}
+
+/* ===== connections redraw ===== */
+function redrawConnections(){
+  jsp.deleteEveryConnection();
+  // из кнопок блоков
+  Object.keys(blocks).forEach(id=>{
+    blocks[id].querySelectorAll('.btn-row').forEach(row=>{
+      const src = row.querySelector('.port');
+      const target = row.querySelector('select').value;
+      if (target && blocks[target]) jsp.connect({ source: src, target: blocks[target] });
+    });
+  });
+}
+
+/* ===== blocks ===== */
+function addBlock(node=null){
+  const id = node?.id || uid();
+  const pos = node?.position || {x:320,y:160};
+
+  const el = document.createElement('div');
+  el.className = 'block'; el.id = id;
+  el.style.left = pos.x+'px'; el.style.top = pos.y+'px';
+
+  const isStart = (id==='start_block');
+  if (isStart) el.classList.add('start');
+
+  el.innerHTML = `
+    <div class="head">
+      <div>${isStart ? '<span class="badge">/start</span>' : 'Блок'}</div>
+      <button class="btn danger small" ${isStart?'style="display:none"':''} onclick="removeBlock('${id}')">Удалить</button>
+    </div>
+    <textarea placeholder="${isStart?'Текст приветствия…':'Текст сообщения…'}">${node?.text || (isStart?'Стартовый блок':'')}</textarea>
+    <div class="label">Кнопки:</div>
+    <div class="btn-wrap"></div>
+    <button class="btn small" style="margin-top:6px" onclick="addBtnRow('${id}')">+ Кнопка</button>
+  `;
+
+  document.getElementById('canvas').appendChild(el);
+  blocks[id] = el;
+  jsp.draggable(el,{grid:[10,10]});
+
+  el.querySelector('textarea').addEventListener('input', ()=>{
+    refreshTargetOptions(); // обновляем названия в селектах
+  });
+
+  return id;
+}
+
+function addBtnRow(blockId, text='', target=''){
+  const wrap = blocks[blockId].querySelector('.btn-wrap');
+  const row = document.createElement('div');
+  row.className = 'btn-row';
+  row.innerHTML = `
+    <input type="text" value="${text}" placeholder="Текст кнопки">
+    <select></select>
+    <div class="port" title="Связать">⟶</div>
+  `;
+  wrap.appendChild(row);
+
+  // сделать порт источником
+  jsp.makeSource(row.querySelector('.port'), { anchor:"Right", maxConnections:1 });
+  // блоки — цели
+  Object.values(blocks).forEach(b => jsp.makeTarget(b,{anchor:"Left"}));
+
+  // заполнить варианты и установить сохранённый target
+  refreshTargetOptions();
+  if (target) row.querySelector('select').value = target;
+
+  row.querySelector('select').addEventListener('change', ()=>{
+    refreshTargetOptions();
+    redrawConnections();
+  });
+  row.querySelector('input').addEventListener('input', ()=>{ /* reserved for future */ });
+
+  redrawConnections();
+}
+
+function removeBlock(id){
+  if (id==='start_block') return;
+  jsp.remove(blocks[id]);
+  delete blocks[id];
+  refreshTargetOptions();
+  redrawConnections();
+}
+
+/* ===== menu ===== */
+function addMenuBtn(text='', target=''){
+  const id = uid('menu_');
+  const item = document.createElement('div');
+  item.className = 'menu-item';
+  item.id = id;
+  item.innerHTML = `
+    <input type="text" value="${text}" placeholder="Текст меню">
+    <span class="menu-badge">— нет перехода —</span>
+    <select></select>
+  `;
+  document.getElementById('menuList').appendChild(item);
+
+  // данные
+  mainMenu.push({id,text,target});
+
+  // заполнить цели и выставить сохранённый
+  refreshTargetOptions();
+  if (target) item.querySelector('select').value = target;
+  // подпись
+  const badge = item.querySelector('.menu-badge');
+  const sel = item.querySelector('select');
+  badge.textContent = sel.value ? ('→ ' + sel.selectedOptions[0].textContent) : '— нет перехода —';
+
+  // события
+  item.querySelector('input').addEventListener('input', ()=>{
+    const it = mainMenu.find(m=>m.id===id); if (it) it.text = item.querySelector('input').value.trim();
+  });
+  sel.addEventListener('change', ()=>{
+    const it = mainMenu.find(m=>m.id===id); if (it) it.target = sel.value;
+    badge.textContent = sel.value ? ('→ ' + sel.selectedOptions[0].textContent) : '— нет перехода —';
+  });
+}
+
+/* ===== save / load ===== */
+function saveScheme(){
+  const nodes = Object.keys(blocks).map(id=>{
+    const el = blocks[id];
+    const text = el.querySelector('textarea').value.trim();
+    const pos = { x: el.offsetLeft, y: el.offsetTop };
+    const buttons = Array.from(el.querySelectorAll('.btn-row')).map(r=>({
+      text: r.querySelector('input').value.trim(),
+      target: r.querySelector('select').value
+    }));
+    return { id, text, buttons, position: pos };
+  });
+
+  const payload = { start_node:'start_block', nodes, main_menu: mainMenu };
+
+  fetch(`/dashboard/builder/{{ bot.id }}/save/`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
+    body:JSON.stringify(payload)
+  }).then(r=>r.json()).then(res=>{
+    alert(res.ok ? '✅ Схема сохранена' : ('❌ Ошибка: ' + (res.error||'')));
+  });
+}
+
+/* важное: двухпроходная загрузка, чтобы связи не терялись */
+function loadSaved(data){
+  // очистка
+  jsp.deleteEveryConnection();
+  Object.keys(blocks).forEach(id=>jsp.remove(blocks[id]));
+  for (const k of Object.keys(blocks)) delete blocks[k];
+  document.getElementById('menuList').innerHTML = '';
+  mainMenu = [];
+
+  const nodes = data.nodes || [];
+
+  // 1) создаём ВСЕ блоки (без кнопок)
+  if (!nodes.length){
+    addBlock({id:'start_block', text:'Стартовый блок', position:{x:100,y:100}});
+  } else {
+    // гарантируем, что старт имеет постоянный id
+    const startId = data.start_node || 'start_block';
+    nodes.forEach(n=>{
+      const fixed = (n.id === startId) ? {id:'start_block'} : {};
+      addBlock({ id: fixed.id || n.id, text:n.text, position:n.position });
+    });
+  }
+
+  // 2) добавляем кнопки и выставляем цели (теперь все селекты уже знают про все блоки)
+  nodes.forEach(n=>{
+    const id = (n.id === (data.start_node || 'start_block')) ? 'start_block' : n.id;
+    (n.buttons || []).forEach(btn=>{
+      // если указывали target на старый id стартового — заменим на «start_block»
+      const tgt = (btn.target === (data.start_node || 'start_block')) ? 'start_block' : btn.target;
+      addBtnRow(id, btn.text, tgt || '');
+    });
+  });
+
+  // 3) меню
+  (data.main_menu || []).forEach(m=> addMenuBtn(m.text, m.target||''));
+
+  refreshTargetOptions();
+  redrawConnections();
+}
+
+/* ===== boot ===== */
+(function(){
+  const initial = {{ flow|safe }} || {};
+  if (initial && (initial.nodes||initial.main_menu)){
+    loadSaved(initial);
+  } else {
+    // старт + второй блок + кнопка «Начать» со связью
+    const s = addBlock({id:'start_block', text:'Стартовый блок', position:{x:100,y:110}});
+    const secondId = addBlock();
+    addBtnRow('start_block','Начать', secondId);
+    addMenuBtn('Помощь','start_block');
+  }
+})();
+</script>
+</body>
+</html>
